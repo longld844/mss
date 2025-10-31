@@ -1,0 +1,105 @@
+name: labverse
+version: '3.9'
+
+services:
+#===========================================================================
+# EXTERNAL SERVICES
+#===========================================================================
+
+  # MongoDB for Papers, Annotations, Citations
+  mongodb:
+    image: mongo:7.0
+    container_name: labverse-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: root
+      MONGO_INITDB_DATABASE: labverse_papers
+    networks:
+      - labverse
+    volumes:
+      - mongodb_data:/data/db
+    restart: unless-stopped
+
+  # MySQL for Users, Collections, Reading Lists
+  mysql:
+    image: mysql:8.0
+    container_name: labverse-mysql
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: labverse
+      MYSQL_USER: labverse_user
+      MYSQL_PASSWORD: labverse_pass
+    networks:
+      - labverse
+    volumes:
+      - mysql_data:/var/lib/mysql
+    restart: unless-stopped
+    command: --default-authentication-plugin=mysql_native_password
+
+  # Grobid for PDF parsing
+  grobid:
+    image: lfoppiano/grobid:0.8.1
+    container_name: labverse-grobid
+    ports:
+      - "8070:8070"     # REST API
+      - "8071:8071"     # Admin / health endpoint
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: on-failure
+    environment:
+      JAVA_OPTS: "-Xmx2G -Xms1G"
+    networks:
+      - labverse
+    volumes:
+      - grobid_data:/opt/grobid/grobid-home/models
+    restart: unless-stopped
+
+#===========================================================================
+# OPTIONAL: Database Admin Tools
+#===========================================================================
+
+  # MongoDB Express (MongoDB GUI)
+  mongo-express:
+    image: mongo-express:latest
+    container_name: labverse-mongo-express
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: root
+      ME_CONFIG_MONGODB_ADMINPASSWORD: root
+      ME_CONFIG_MONGODB_URL: mongodb://root:root@mongodb:27017/
+    networks:
+      - labverse
+    depends_on:
+      - mongodb
+    restart: unless-stopped
+
+  # phpMyAdmin (MySQL GUI)
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: labverse-phpmyadmin
+    ports:
+      - "8082:80"
+    environment:
+      PMA_HOST: mysql
+      PMA_PORT: 3306
+      MYSQL_ROOT_PASSWORD: root
+    networks:
+      - labverse
+    depends_on:
+      - mysql
+    restart: unless-stopped
+
+networks:
+  labverse:
+    driver: bridge
+
+volumes:
+  grobid_data:
+  mongodb_data:
+  mysql_data:
