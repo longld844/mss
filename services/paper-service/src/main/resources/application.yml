@@ -1,0 +1,47 @@
+spring:
+  application:
+    name: PAPER-SERVICE
+  profiles:
+    active: dev
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/labverse_papers
+      database: labverse_papers
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 50MB
+      max-request-size: 50MB
+  cloud:
+    compatibility-verifier:
+      enabled: false
+
+eureka:
+  client:
+    register-with-eureka: true
+    fetch-registry: true
+    service-url:
+      defaultZone: http://localhost:9001/eureka/,http://localhost:9002/eureka/,http://localhost:9003/eureka/
+  instance:
+    prefer-ip-address: true
+
+server:
+  port: 8081
+  servlet:
+    context-path: /v1/api
+
+# File storage configuration
+file:
+  storage:
+    location: ./uploads/pdfs
+
+# Grobid configuration
+grobid:
+  api:
+    url: http://localhost:8070/api/processFulltextDocument
+
+# Logging
+logging:
+  level:
+    com.se1853_jv: DEBUG
+    org.springframework.data.mongodb: INFO
